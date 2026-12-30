@@ -99,19 +99,25 @@ export function Activity({ userId, username, platform, platform_id, refetch }: H
   const endDate = new Date(selectedYear, 11, 31) // Always show full year
 
   return (
-    <div className='mx-auto w-full max-w-6xl min-w-0 overflow-hidden border border-gray-900 bg-black'>
+    <div className='mx-auto w-full max-w-6xl min-w-0 overflow-hidden border border-zinc-200 bg-white shadow-xs transition-colors dark:border-gray-900 dark:bg-black dark:shadow-none'>
       <div className='flex min-w-0 flex-col gap-4 p-4 sm:p-6'>
         <div className='flex min-w-0 flex-col items-start gap-3 md:flex-row md:items-center md:justify-between'>
           <div className='flex max-w-full flex-wrap items-center gap-2'>
-            <div className='inline-flex max-w-full items-center gap-2 rounded-full border border-gray-700 bg-gray-900 px-3 py-1.5 select-none'>
-              <span className='shrink-0 text-sm font-medium text-white'>{platform}</span>
-              <span className='text-xs text-gray-500'>/</span>
-              <span className='min-w-0 truncate text-sm font-medium text-gray-300'>{username}</span>
+            <div className='inline-flex max-w-full items-center gap-2 rounded-full border border-zinc-200 bg-zinc-100 px-3 py-1.5 select-none dark:border-gray-700 dark:bg-gray-900'>
+              <span className='shrink-0 text-sm font-medium text-zinc-950 dark:text-white'>
+                {platform}
+              </span>
+              <span className='text-xs text-zinc-400 dark:text-gray-500'>/</span>
+              <span className='min-w-0 truncate text-sm font-medium text-zinc-600 dark:text-gray-300'>
+                {username}
+              </span>
             </div>
-            <div className='inline-flex items-center gap-2 rounded-full border border-gray-700 bg-gray-900 px-3 py-1.5 select-none'>
-              <span className='text-xs font-medium text-gray-300'>Current streak</span>
-              <span className='text-xs text-gray-500'>/</span>
-              <span className='text-sm font-semibold text-emerald-400'>
+            <div className='inline-flex items-center gap-2 rounded-full border border-zinc-200 bg-zinc-100 px-3 py-1.5 select-none dark:border-gray-700 dark:bg-gray-900'>
+              <span className='text-xs font-medium text-zinc-600 dark:text-gray-300'>
+                Current streak
+              </span>
+              <span className='text-xs text-zinc-400 dark:text-gray-500'>/</span>
+              <span className='text-sm font-semibold text-emerald-600 dark:text-emerald-400'>
                 {streakStats.currentStreak} {streakStats.currentStreak === 1 ? 'day' : 'days'}
               </span>
             </div>
@@ -126,7 +132,7 @@ export function Activity({ userId, username, platform, platform_id, refetch }: H
             />
 
             <button
-              className='inline-flex h-9 w-25 items-center justify-center gap-1.5 rounded-full border border-red-900 bg-red-950 px-3 text-sm font-medium text-red-400 transition-colors select-none hover:bg-red-900 hover:text-red-300 disabled:cursor-not-allowed disabled:border-gray-800 disabled:bg-gray-950 disabled:text-gray-600'
+              className='inline-flex h-9 w-25 items-center justify-center gap-1.5 rounded-full border border-red-200 bg-red-50 px-3 text-sm font-medium text-red-600 transition-colors select-none hover:bg-red-100 hover:text-red-700 disabled:cursor-not-allowed disabled:border-zinc-200 disabled:bg-zinc-100 disabled:text-zinc-400 dark:border-red-900 dark:bg-red-950 dark:text-red-400 dark:hover:bg-red-900 dark:hover:text-red-300 dark:disabled:border-gray-800 dark:disabled:bg-gray-950 dark:disabled:text-gray-600'
               disabled={deleteEndeavor.isPending}
               onClick={async () => {
                 try {
@@ -153,14 +159,14 @@ export function Activity({ userId, username, platform, platform_id, refetch }: H
 
         {isFetching ? (
           <div className='flex min-h-37.5 items-center justify-center py-8'>
-            <div className='inline-flex items-center gap-3 px-4 py-2 font-semibold text-white select-none'>
+            <div className='inline-flex items-center gap-3 px-4 py-2 font-semibold text-zinc-900 select-none dark:text-white'>
               <DotmSquare5 ariaLabel='Fetching data' size={32} dotSize={4} speed={1.2} bloom />
               Fetching data ...
             </div>
           </div>
         ) : hasNoData ? (
-          <div className='border border-gray-900 bg-black p-8 text-center select-none'>
-            <div className='text-gray-400'>
+          <div className='border border-zinc-200 bg-zinc-50 p-8 text-center select-none dark:border-gray-900 dark:bg-black'>
+            <div className='text-zinc-500 dark:text-gray-400'>
               <p className='text-lg'>No data found for "{username}"</p>
               <p className='mt-2 text-sm'>Try a different username or platform</p>
             </div>
@@ -168,25 +174,27 @@ export function Activity({ userId, username, platform, platform_id, refetch }: H
         ) : !isError && Array.isArray(filteredData) ? (
           <>
             <div className='mb-4 grid grid-cols-2 gap-3 select-none sm:grid-cols-3'>
-              <div className='rounded-xl border border-gray-950 bg-gray-950/40 p-4 backdrop-blur-md transition-colors hover:border-gray-800/80'>
-                <div className='text-[10px] font-bold tracking-wider text-gray-500 uppercase'>
+              <div className='rounded-xl border border-zinc-200 bg-zinc-50/80 p-4 backdrop-blur-md transition-colors hover:border-zinc-300 dark:border-gray-950 dark:bg-gray-950/40 dark:hover:border-gray-800/80'>
+                <div className='text-[10px] font-bold tracking-wider text-zinc-500 uppercase dark:text-gray-500'>
                   Total contributions
                 </div>
-                <div className='mt-1 text-2xl font-black text-white'>{stats.total}</div>
+                <div className='mt-1 text-2xl font-black text-zinc-950 dark:text-white'>
+                  {stats.total}
+                </div>
               </div>
-              <div className='rounded-xl border border-gray-950 bg-gray-950/40 p-4 backdrop-blur-md transition-colors hover:border-gray-800/80'>
-                <div className='text-[10px] font-bold tracking-wider text-gray-500 uppercase'>
+              <div className='rounded-xl border border-zinc-200 bg-zinc-50/80 p-4 backdrop-blur-md transition-colors hover:border-zinc-300 dark:border-gray-950 dark:bg-gray-950/40 dark:hover:border-gray-800/80'>
+                <div className='text-[10px] font-bold tracking-wider text-zinc-500 uppercase dark:text-gray-500'>
                   Longest Streak
                 </div>
-                <div className='mt-1 text-2xl font-black text-amber-500'>
+                <div className='mt-1 text-2xl font-black text-amber-600 dark:text-amber-500'>
                   {stats.maxStreak} {stats.maxStreak === 1 ? 'day' : 'days'}
                 </div>
               </div>
-              <div className='rounded-xl border border-gray-950 bg-gray-950/40 p-4 backdrop-blur-md transition-colors hover:border-gray-800/80'>
-                <div className='text-[10px] font-bold tracking-wider text-gray-500 uppercase'>
+              <div className='rounded-xl border border-zinc-200 bg-zinc-50/80 p-4 backdrop-blur-md transition-colors hover:border-zinc-300 dark:border-gray-950 dark:bg-gray-950/40 dark:hover:border-gray-800/80'>
+                <div className='text-[10px] font-bold tracking-wider text-zinc-500 uppercase dark:text-gray-500'>
                   Consistency
                 </div>
-                <div className='mt-1 text-2xl font-black text-blue-400'>
+                <div className='mt-1 text-2xl font-black text-blue-600 dark:text-blue-400'>
                   {stats.consistency.toFixed(1)}%
                 </div>
               </div>
@@ -208,10 +216,10 @@ export function Activity({ userId, username, platform, platform_id, refetch }: H
             </div>
 
             {clickedCell && (
-              <div className='mt-4 flex items-center justify-between rounded-lg border border-gray-900 bg-gray-950/20 px-4 py-3 text-sm select-none'>
+              <div className='mt-4 flex items-center justify-between rounded-lg border border-zinc-200 bg-zinc-50 px-4 py-3 text-sm select-none dark:border-gray-900 dark:bg-gray-950/20'>
                 <div className='flex flex-wrap items-center gap-2'>
-                  <span className='text-gray-500'>Selected Date:</span>
-                  <span className='font-semibold text-white'>
+                  <span className='text-zinc-500 dark:text-gray-500'>Selected Date:</span>
+                  <span className='font-semibold text-zinc-950 dark:text-white'>
                     {new Date(clickedCell.date).toLocaleDateString('en-US', {
                       weekday: 'short',
                       month: 'short',
@@ -219,11 +227,13 @@ export function Activity({ userId, username, platform, platform_id, refetch }: H
                       year: 'numeric',
                     })}
                   </span>
-                  <span className='hidden text-gray-700 sm:inline'>•</span>
-                  <span className='text-gray-500'>Activity:</span>
+                  <span className='hidden text-zinc-300 sm:inline dark:text-gray-700'>•</span>
+                  <span className='text-zinc-500 dark:text-gray-500'>Activity:</span>
                   <span
                     className={`font-semibold ${
-                      clickedCell.count > 0 ? 'text-emerald-400' : 'text-gray-400'
+                      clickedCell.count > 0
+                        ? 'text-emerald-600 dark:text-emerald-400'
+                        : 'text-zinc-500 dark:text-gray-400'
                     }`}
                   >
                     {clickedCell.count} {clickedCell.count === 1 ? 'contribution' : 'contributions'}
@@ -231,7 +241,7 @@ export function Activity({ userId, username, platform, platform_id, refetch }: H
                 </div>
                 <button
                   onClick={() => setClickedCell(null)}
-                  className='text-xs text-gray-500 transition-colors hover:text-gray-300 focus:outline-none'
+                  className='text-xs text-zinc-500 transition-colors hover:text-zinc-900 focus:outline-none dark:text-gray-500 dark:hover:text-gray-300'
                 >
                   Clear
                 </button>
@@ -241,7 +251,7 @@ export function Activity({ userId, username, platform, platform_id, refetch }: H
         ) : null}
 
         {isError && error && (
-          <div className='border border-red-900 bg-red-950 p-4 select-none'>
+          <div className='border border-red-200 bg-red-50 p-4 select-none dark:border-red-900 dark:bg-red-950'>
             <div className='flex'>
               <div className='shrink-0'>
                 <svg className='h-5 w-5 text-red-500' viewBox='0 0 20 20' fill='currentColor'>
@@ -253,8 +263,8 @@ export function Activity({ userId, username, platform, platform_id, refetch }: H
                 </svg>
               </div>
               <div className='ml-3'>
-                <h3 className='text-sm font-medium text-red-400'>Error</h3>
-                <div className='mt-2 text-sm text-red-300'>{error.message}</div>
+                <h3 className='text-sm font-medium text-red-700 dark:text-red-400'>Error</h3>
+                <div className='mt-2 text-sm text-red-600 dark:text-red-300'>{error.message}</div>
               </div>
             </div>
           </div>

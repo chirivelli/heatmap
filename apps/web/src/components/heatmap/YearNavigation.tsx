@@ -15,14 +15,14 @@ export function YearNavigation({
   const canGoForward = selectedYear < maxYear
 
   return (
-    <div className='inline-flex items-center gap-2 rounded-full border border-gray-700 bg-gray-900 px-2 py-1 select-none'>
+    <div className='inline-flex items-center gap-2 rounded-full border border-zinc-200 bg-zinc-100 px-2 py-1 select-none dark:border-gray-700 dark:bg-gray-900'>
       <button
         onClick={() => onYearChange(selectedYear - 1)}
         disabled={!canGoBack}
         className={`rounded p-1 transition-colors ${
           canGoBack
-            ? 'cursor-pointer text-gray-400 hover:bg-gray-800 hover:text-white'
-            : 'cursor-not-allowed text-gray-600'
+            ? 'cursor-pointer text-zinc-600 hover:bg-zinc-200 hover:text-zinc-950 dark:text-gray-400 dark:hover:bg-gray-800 dark:hover:text-white'
+            : 'cursor-not-allowed text-zinc-300 dark:text-gray-600'
         }`}
         aria-label='Previous year'
       >
@@ -31,15 +31,17 @@ export function YearNavigation({
         </svg>
       </button>
 
-      <div className='min-w-max px-2 text-sm font-semibold text-white'>{selectedYear}</div>
+      <div className='min-w-max px-2 text-sm font-semibold text-zinc-950 dark:text-white'>
+        {selectedYear}
+      </div>
 
       <button
         onClick={() => onYearChange(selectedYear + 1)}
         disabled={!canGoForward}
         className={`rounded p-1 transition-colors ${
           canGoForward
-            ? 'cursor-pointer text-gray-400 hover:bg-gray-800 hover:text-white'
-            : 'cursor-not-allowed text-gray-600'
+            ? 'cursor-pointer text-zinc-600 hover:bg-zinc-200 hover:text-zinc-950 dark:text-gray-400 dark:hover:bg-gray-800 dark:hover:text-white'
+            : 'cursor-not-allowed text-zinc-300 dark:text-gray-600'
         }`}
         aria-label='Next year'
       >

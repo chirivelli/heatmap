@@ -97,7 +97,7 @@ function RootLayout() {
       </SignedOut>
 
       <SignedIn>
-        <div className='flex min-h-screen min-w-0 flex-col overflow-x-hidden bg-black font-mono text-white'>
+        <div className='flex min-h-screen min-w-0 flex-col overflow-x-hidden bg-zinc-50 font-mono text-zinc-950 transition-colors dark:bg-black dark:text-white'>
           <NavBar />
 
           <div className='mx-auto w-full max-w-7xl min-w-0 grow px-4 sm:px-6 lg:px-8'>

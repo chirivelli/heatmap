@@ -1,6 +1,12 @@
 @import 'tailwindcss';
 
+@custom-variant dark (&:where(.dark, .dark *));
+
 input {
+  color-scheme: light;
+}
+
+.dark input {
   color-scheme: dark;
 }
 
@@ -11,6 +17,21 @@ input:-webkit-autofill,
 input:-webkit-autofill:hover,
 input:-webkit-autofill:focus,
 input:-webkit-autofill:active {
+  color: #09090b !important;
+  -webkit-text-fill-color: #09090b !important;
+  background-color: #ffffff !important;
+  caret-color: #09090b;
+  box-shadow: 0 0 0 1000px #ffffff inset;
+  transition: none;
+}
+
+.dark input:autofill,
+.dark input:autofill:hover,
+.dark input:autofill:focus,
+.dark input:-webkit-autofill,
+.dark input:-webkit-autofill:hover,
+.dark input:-webkit-autofill:focus,
+.dark input:-webkit-autofill:active {
   color: #ffffff !important;
   -webkit-text-fill-color: #ffffff !important;
   background-color: #000000 !important;

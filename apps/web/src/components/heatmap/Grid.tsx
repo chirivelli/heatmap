@@ -3,6 +3,11 @@ import { createPortal } from 'react-dom'
 
 import type { ActivityDataPoint, HeatmapConfig } from '@/providers/heatmap.types'
 
+import { useTheme } from '@/providers/ThemeProvider'
+
+const DARK_COLORS = ['#111111', '#0e4429', '#006d32', '#26a641', '#39d353']
+const LIGHT_COLORS = ['#ebedf0', '#9be9a8', '#40c463', '#30a14e', '#216e39']
+
 export function Grid({
   data,
   config = {},
@@ -12,6 +17,7 @@ export function Grid({
   config?: Partial<HeatmapConfig>
   onCellClick?: (date: string, count: number) => void
 }) {
+  const { resolvedTheme } = useTheme()
   const [hoveredCell, setHoveredCell] = useState<{
     date: string
     count: number
@@ -24,7 +30,7 @@ export function Grid({
     endDate: new Date(),
     cellSize: 8,
     cellSpacing: 1.5,
-    colors: ['#111111', '#0e4429', '#006d32', '#26a641', '#39d353'],
+    colors: resolvedTheme === 'dark' ? DARK_COLORS : LIGHT_COLORS,
     ...config,
   }
 
@@ -147,10 +153,12 @@ export function Grid({
       {hoveredCell
         ? createPortal(
             <div
-              className='pointer-events-none fixed z-50 flex min-w-24 -translate-x-1/2 -translate-y-full flex-col items-center border border-gray-700 bg-[#080808] px-4 py-2 text-center text-gray-400 shadow-lg select-none'
+              className='pointer-events-none fixed z-50 flex min-w-24 -translate-x-1/2 -translate-y-full flex-col items-center border border-zinc-200 bg-white px-4 py-2 text-center text-zinc-500 shadow-lg select-none dark:border-gray-700 dark:bg-[#080808] dark:text-gray-400'
               style={{ left: hoveredCell.left, top: hoveredCell.top }}
             >
-              <div className='text-sm font-semibold text-white'>{hoveredCell.count}</div>
+              <div className='text-sm font-semibold text-zinc-950 dark:text-white'>
+                {hoveredCell.count}
+              </div>
               <div className='text-xs'>
                 {hoveredCell.count === 1 ? 'contribution' : 'contributions'}
               </div>
@@ -163,7 +171,9 @@ export function Grid({
       <div className='relative flex flex-wrap gap-6'>
         {monthGroups.map((monthGroup, monthIndex) => (
           <div key={monthIndex} className='flex flex-col gap-2'>
-            <div className='text-xs font-medium text-gray-400'>{monthGroup.month}</div>
+            <div className='text-xs font-medium text-zinc-500 dark:text-gray-400'>
+              {monthGroup.month}
+            </div>
             <div className='flex gap-1'>
               {monthGroup.weeks.map((week, weekIndex) => (
                 <div
@@ -202,7 +212,7 @@ export function Grid({
                         }}
                       >
                         <div
-                          className='hover:ring-opacity-50 cursor-pointer transition-all duration-200 hover:ring-2 hover:ring-white'
+                          className='cursor-pointer transition-all duration-200 hover:ring-2 hover:ring-zinc-900/60 dark:hover:ring-white'
                           style={{
                             width: '100%',
                             height: '100%',
