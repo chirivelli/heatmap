@@ -1,47 +1,39 @@
 import { useQuery } from '@tanstack/react-query'
-import { GripVertical, LoaderCircle, Trash2 } from 'lucide-react'
 import { useEffect, useState } from 'react'
 
 import type { ActivityDataPoint } from '@/providers/heatmap.types'
 
-import { useDeleteEndeavor } from '@/api/endeavors'
 import { PlatformIcon } from '@/components/PlatformIcon'
 import { Grid } from '@/components/heatmap/Grid'
 import { YearNavigation } from '@/components/heatmap/YearNavigation'
 import { DotmSquare5 } from '@/components/ui/dotm-square-5'
+import { getPlatformPalette, usePlatformColorsPreference } from '@/lib/heatmap-colors'
+import { useTheme } from '@/providers/ThemeProvider'
 import { useProvider } from '@/providers/useProvider'
 
 type HeatMapProps = {
-  userId: string
   username: string
   platform: string
-  platform_id: number
-  refetch: any
-  isDragging?: boolean
-  canReorder?: boolean
-  onDragStart?: (event: React.PointerEvent<HTMLButtonElement>) => void
-  onMoveKeyDown?: (event: React.KeyboardEvent<HTMLButtonElement>) => void
+  year?: number
+  onAvailableYears?: (years: number[]) => void
 }
 
-export function Activity({
-  userId,
-  username,
-  platform,
-  platform_id,
-  refetch,
-  isDragging = false,
-  canReorder = false,
-  onDragStart,
-  onMoveKeyDown,
-}: HeatMapProps) {
+export function Activity({ username, platform, year, onAvailableYears }: HeatMapProps) {
   const provider = useProvider(platform)
+  const { resolvedTheme } = useTheme()
+  const [usePlatformColors] = usePlatformColorsPreference()
   const currentYear = new Date().getFullYear()
-  const deleteEndeavor = useDeleteEndeavor()
+  const isControlledYear = year !== undefined
 
-  const [selectedYear, setSelectedYear] = useState<number>(currentYear)
+  const palette = getPlatformPalette(platform, usePlatformColors)
+  const gridColors = resolvedTheme === 'dark' ? palette.dark : palette.light
+
+  const [localYear, setLocalYear] = useState<number>(currentYear)
   const [minYear, setMinYear] = useState<number>(currentYear)
   const [maxYear, setMaxYear] = useState<number>(currentYear)
   const [clickedCell, setClickedCell] = useState<{ date: string; count: number } | null>(null)
+
+  const selectedYear = isControlledYear ? year : localYear
 
   useEffect(() => {
     setClickedCell(null)
@@ -90,12 +82,13 @@ export function Activity({
       const max = availableYears[availableYears.length - 1]
       setMinYear(min)
       setMaxYear(Math.max(max, currentYear)) // Ensure current year is always selectable
+      onAvailableYears?.(availableYears)
     }
-  }, [availableYears, currentYear])
+  }, [availableYears, currentYear, onAvailableYears])
 
   // Handle year change
-  const handleYearChange = (year: number) => {
-    setSelectedYear(year)
+  const handleYearChange = (nextYear: number) => {
+    setLocalYear(nextYear)
   }
 
   // Use data as-is since provider already filters by year
@@ -114,29 +107,10 @@ export function Activity({
   const endDate = new Date(selectedYear, 11, 31) // Always show full year
 
   return (
-    <section
-      className={[
-        'mx-auto w-full max-w-6xl min-w-0 overflow-hidden rounded-2xl border bg-white transition-shadow dark:bg-[#121217]',
-        isDragging
-          ? 'border-emerald-500/60 shadow-2xl shadow-black/20 ring-1 ring-emerald-500/30 dark:border-emerald-400/50 dark:shadow-black/70'
-          : 'border-zinc-200/80 dark:border-white/[0.12]',
-      ].join(' ')}
-    >
+    <section className='mx-auto w-full max-w-6xl min-w-0 overflow-hidden rounded-2xl border border-zinc-200/80 bg-white transition-colors dark:border-white/[0.12] dark:bg-[#121217]'>
       <div className='flex min-w-0 flex-col gap-5 p-5 sm:p-6'>
         <div className='flex min-w-0 flex-wrap items-center justify-between gap-3'>
-          <div className='flex min-w-0 items-center gap-2 select-none'>
-            {canReorder && (
-              <button
-                type='button'
-                onPointerDown={onDragStart}
-                onKeyDown={onMoveKeyDown}
-                aria-label={`Drag to reorder ${platform}. Use arrow keys to move up or down.`}
-                title='Drag to reorder'
-                className='-ml-1.5 inline-flex h-8 w-7 shrink-0 touch-none cursor-grab items-center justify-center rounded-lg text-zinc-400 transition-colors hover:bg-zinc-100 hover:text-zinc-700 focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500 active:cursor-grabbing dark:text-zinc-500 dark:hover:bg-white/[0.08] dark:hover:text-zinc-200'
-              >
-                <GripVertical aria-hidden='true' className='h-4 w-4' />
-              </button>
-            )}
+          <div className='flex min-w-0 items-center gap-2.5 select-none'>
             <span className='flex h-7 w-7 shrink-0 items-center justify-center rounded-lg border border-zinc-200/80 bg-zinc-50 text-zinc-700 dark:border-white/[0.1] dark:bg-white/[0.04] dark:text-zinc-200'>
               <PlatformIcon platform={platform} className='h-4 w-4' />
             </span>
@@ -148,38 +122,16 @@ export function Activity({
             </span>
           </div>
 
-          <div className='flex shrink-0 items-center gap-1'>
-            <YearNavigation
-              selectedYear={selectedYear}
-              minYear={minYear}
-              maxYear={maxYear}
-              onYearChange={handleYearChange}
-            />
-
-            <button
-              className='inline-flex h-8 w-8 cursor-pointer items-center justify-center rounded-lg text-zinc-400 transition-colors select-none hover:bg-red-500/10 hover:text-red-600 focus:outline-none disabled:cursor-not-allowed disabled:opacity-40 dark:text-zinc-400 dark:hover:bg-red-500/15 dark:hover:text-red-400'
-              disabled={deleteEndeavor.isPending}
-              onClick={async () => {
-                try {
-                  await deleteEndeavor.mutateAsync({
-                    userId,
-                    platformId: platform_id,
-                  })
-                  refetch()
-                } catch (error) {
-                  console.error('Failed to delete endeavor:', error)
-                }
-              }}
-              aria-label={`Remove ${platform} connection`}
-              title='Remove connection'
-            >
-              {deleteEndeavor.isPending ? (
-                <LoaderCircle aria-hidden='true' className='h-4 w-4 animate-spin' />
-              ) : (
-                <Trash2 aria-hidden='true' className='h-4 w-4' />
-              )}
-            </button>
-          </div>
+          {!isControlledYear && (
+            <div className='flex shrink-0 items-center'>
+              <YearNavigation
+                selectedYear={selectedYear}
+                minYear={minYear}
+                maxYear={maxYear}
+                onYearChange={handleYearChange}
+              />
+            </div>
+          )}
         </div>
 
         {isFetching ? (
@@ -213,14 +165,7 @@ export function Activity({
                 <dt className='text-xs font-medium text-zinc-500 dark:text-zinc-300'>
                   Current streak
                 </dt>
-                <dd
-                  className={[
-                    'mt-1 font-mono text-xl font-semibold tracking-tight tabular-nums sm:text-2xl',
-                    streakStats.currentStreak > 0
-                      ? 'text-emerald-600 dark:text-emerald-400'
-                      : 'text-zinc-950 dark:text-white',
-                  ].join(' ')}
-                >
+                <dd className='mt-1 font-mono text-xl font-semibold tracking-tight text-zinc-950 tabular-nums sm:text-2xl dark:text-white'>
                   {streakStats.currentStreak}{' '}
                   <span className='text-sm font-normal text-zinc-500 dark:text-zinc-300'>
                     {streakStats.currentStreak === 1 ? 'day' : 'days'}
@@ -254,6 +199,7 @@ export function Activity({
                 config={{
                   startDate,
                   endDate,
+                  colors: gridColors,
                 }}
                 selectedDate={clickedCell?.date ?? null}
                 onCellClick={(date: string, count: number) => {
@@ -280,7 +226,7 @@ export function Activity({
                   <span
                     className={
                       clickedCell.count > 0
-                        ? 'font-medium text-emerald-600 dark:text-emerald-400'
+                        ? `font-medium ${palette.accentText}`
                         : 'text-zinc-500 dark:text-zinc-300'
                     }
                   >
