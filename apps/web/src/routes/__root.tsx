@@ -97,10 +97,10 @@ function RootLayout() {
       </SignedOut>
 
       <SignedIn>
-        <div className='flex min-h-screen min-w-0 flex-col overflow-x-hidden bg-zinc-50 font-mono text-zinc-950 transition-colors dark:bg-black dark:text-white'>
+        <div className='flex min-h-screen min-w-0 flex-col overflow-x-hidden bg-[#f7f7f8] font-sans text-zinc-950 transition-colors dark:bg-[#09090b] dark:text-zinc-50'>
           <NavBar />
 
-          <div className='mx-auto w-full max-w-7xl min-w-0 grow px-4 sm:px-6 lg:px-8'>
+          <div className='mx-auto w-full max-w-6xl min-w-0 grow px-4 sm:px-6 lg:px-8'>
             <Outlet />
           </div>
         </div>

@@ -17,12 +17,12 @@ export function ThemeToggle() {
 
   return (
     <div
-      className='relative inline-flex h-9 items-center gap-1 overflow-hidden rounded-lg border border-zinc-200 bg-zinc-100 p-1 select-none dark:border-gray-800 dark:bg-black'
+      className='relative inline-flex h-9 items-center gap-1 overflow-hidden rounded-lg border border-zinc-200/80 bg-zinc-100/90 p-1 select-none dark:border-white/[0.14] dark:bg-[#18181e]'
       aria-label='Theme'
       role='radiogroup'
     >
       <div
-        className='pointer-events-none absolute top-1 h-[calc(100%-0.5rem)] rounded-md border border-zinc-300 bg-white shadow-xs transition-[left] duration-300 ease-out dark:border-gray-600 dark:bg-gray-800 dark:shadow-[inset_0_1px_0_rgba(255,255,255,0.08)]'
+        className='pointer-events-none absolute top-1 h-[calc(100%-0.5rem)] rounded-md border border-zinc-200/80 bg-white shadow-xs transition-[left] duration-300 ease-out dark:border-white/[0.16] dark:bg-[#2a2a33] dark:shadow-none'
         style={{
           left: `calc(0.25rem + ${selectedIndex} * ((100% - 0.5rem) / ${THEME_OPTIONS.length}))`,
           width: `calc((100% - 0.5rem) / ${THEME_OPTIONS.length})`,
@@ -46,7 +46,7 @@ export function ThemeToggle() {
               'relative z-10 inline-flex h-7 w-8 cursor-pointer items-center justify-center rounded-md transition-colors focus:outline-none',
               isSelected
                 ? 'text-zinc-950 dark:text-white'
-                : 'text-zinc-500 hover:text-zinc-900 dark:text-gray-500 dark:hover:text-gray-200',
+                : 'text-zinc-500 hover:text-zinc-900 dark:text-zinc-400 dark:hover:text-zinc-100',
             ].join(' ')}
           >
             <Icon aria-hidden='true' className='h-3.5 w-3.5' />

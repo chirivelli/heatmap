@@ -2,6 +2,19 @@
 
 @custom-variant dark (&:where(.dark, .dark *));
 
+@theme {
+  --font-sans: 'Plus Jakarta Sans', ui-sans-serif, system-ui, -apple-system, sans-serif;
+  --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+}
+
+@layer base {
+  body {
+    font-family: var(--font-sans);
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+}
+
 input {
   color-scheme: light;
 }
@@ -32,10 +45,10 @@ input:-webkit-autofill:active {
 .dark input:-webkit-autofill:hover,
 .dark input:-webkit-autofill:focus,
 .dark input:-webkit-autofill:active {
-  color: #ffffff !important;
-  -webkit-text-fill-color: #ffffff !important;
-  background-color: #000000 !important;
-  caret-color: #ffffff;
-  box-shadow: 0 0 0 1000px #000000 inset;
+  color: #fafafa !important;
+  -webkit-text-fill-color: #fafafa !important;
+  background-color: #18181c !important;
+  caret-color: #fafafa;
+  box-shadow: 0 0 0 1000px #18181c inset;
   transition: none;
 }
