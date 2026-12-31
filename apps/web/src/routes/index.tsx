@@ -1,10 +1,9 @@
 import { useUser } from '@clerk/clerk-react'
 import { createFileRoute } from '@tanstack/react-router'
-import { Check, LoaderCircle, Plus } from 'lucide-react'
-import { useEffect, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 
-import { useCreateEndeavor, useUserEndeavorsWithPlatforms } from '@/api/endeavors'
-import { usePlatforms } from '@/api/platforms'
+import { useUserEndeavorsWithPlatforms } from '@/api/endeavors'
+import { AddPlatformForm, AddPlatformPopover } from '@/components/AddPlatformPopover'
 import { Activity } from '@/components/heatmap/Activity'
 import { DotmSquare12 } from '@/components/ui/dotm-square-12'
 
@@ -12,175 +11,280 @@ export const Route = createFileRoute('/')({
   component: IndexPage,
 })
 
+function getOrderStorageKey(userId: string) {
+  return `heatmap-card-order:${userId}`
+}
+
+function readSavedOrder(userId: string): number[] {
+  if (!userId) return []
+  try {
+    const raw = localStorage.getItem(getOrderStorageKey(userId))
+    if (!raw) return []
+    const parsed = JSON.parse(raw)
+    return Array.isArray(parsed) ? parsed.filter((id): id is number => typeof id === 'number') : []
+  } catch {
+    return []
+  }
+}
+
+function saveOrder(userId: string, order: number[]) {
+  if (!userId) return
+  try {
+    localStorage.setItem(getOrderStorageKey(userId), JSON.stringify(order))
+  } catch {
+    // Ignore storage quota or private-mode errors
+  }
+}
+
 function IndexPage() {
   const { user } = useUser()
+  const userId = user?.id ?? ''
+  const { data: endeavors, refetch } = useUserEndeavorsWithPlatforms(userId)
 
-  const { data: platforms } = usePlatforms()
-  const { data: endeavors, refetch } = useUserEndeavorsWithPlatforms(user?.id ?? '')
-  const createEndeavor = useCreateEndeavor()
-  const hasNoEndeavors = Array.isArray(endeavors) && endeavors.length === 0
-  const addedPlatformIds = new Set(endeavors?.map((endeavor) => endeavor.platformId))
-  const [selectedPlatformId, setSelectedPlatformId] = useState<number | null>(null)
-  const [errorMsg, setErrorMsg] = useState<string | null>(null)
-  const selectedPlatformIndex = Math.max(
-    0,
-    platforms?.findIndex((platform) => platform.id === selectedPlatformId) ?? 0,
+  const [cardOrder, setCardOrder] = useState<number[]>([])
+  const [draggingId, setDraggingId] = useState<number | null>(null)
+  const [dragOffsetY, setDragOffsetY] = useState(0)
+
+  const cardRefs = useRef(new Map<number, HTMLDivElement>())
+  const dragStateRef = useRef<{
+    platformId: number
+    startY: number
+    currentY: number
+  } | null>(null)
+  const orderRef = useRef<number[]>([])
+
+  // Sync saved order whenever endeavors or userId changes
+  useEffect(() => {
+    if (!endeavors) return
+    const currentIds = endeavors.map((e) => e.platformId)
+    const saved = readSavedOrder(userId)
+
+    const merged = [
+      ...saved.filter((id) => currentIds.includes(id)),
+      ...currentIds.filter((id) => !saved.includes(id)),
+    ]
+
+    setCardOrder((prev) => {
+      if (prev.length === merged.length && prev.every((id, idx) => id === merged[idx])) {
+        return prev
+      }
+      return merged
+    })
+  }, [endeavors, userId])
+
+  useEffect(() => {
+    orderRef.current = cardOrder
+  }, [cardOrder])
+
+  const orderedEndeavors = useMemo(() => {
+    if (!endeavors) return []
+    const byPlatformId = new Map(endeavors.map((e) => [e.platformId, e]))
+    const result = cardOrder
+      .map((id) => byPlatformId.get(id))
+      .filter((e): e is NonNullable<typeof e> => e !== undefined)
+
+    // Include any endeavor not yet reflected in cardOrder
+    endeavors.forEach((e) => {
+      if (!cardOrder.includes(e.platformId)) {
+        result.push(e)
+      }
+    })
+    return result
+  }, [endeavors, cardOrder])
+
+  const commitOrder = useCallback(
+    (nextOrder: number[]) => {
+      orderRef.current = nextOrder
+      setCardOrder(nextOrder)
+      saveOrder(userId, nextOrder)
+    },
+    [userId],
   )
-  const platformCount = platforms?.length ?? 3
+
+  const handleDragStart = useCallback(
+    (platformId: number, event: React.PointerEvent<HTMLButtonElement>) => {
+      if (event.button !== 0 && event.pointerType === 'mouse') return
+      event.preventDefault()
+
+      dragStateRef.current = {
+        platformId,
+        startY: event.clientY,
+        currentY: event.clientY,
+      }
+      setDraggingId(platformId)
+      setDragOffsetY(0)
+    },
+    [],
+  )
 
   useEffect(() => {
-    const firstAvailablePlatform = platforms?.find((platform) => !addedPlatformIds.has(platform.id))
+    if (draggingId === null) return
 
-    if (selectedPlatformId === null || addedPlatformIds.has(selectedPlatformId)) {
-      setSelectedPlatformId(firstAvailablePlatform?.id ?? null)
+    const handlePointerMove = (event: PointerEvent) => {
+      const state = dragStateRef.current
+      if (!state) return
+
+      state.currentY = event.clientY
+      const offset = state.currentY - state.startY
+      setDragOffsetY(offset)
+
+      const draggedEl = cardRefs.current.get(state.platformId)
+      if (!draggedEl) return
+
+      const draggedRect = draggedEl.getBoundingClientRect()
+      const draggedCenterY = draggedRect.top + draggedRect.height / 2
+      const currentOrder = orderRef.current
+      const currentIndex = currentOrder.indexOf(state.platformId)
+      if (currentIndex === -1) return
+
+      // Check swap with previous card
+      if (currentIndex > 0) {
+        const prevId = currentOrder[currentIndex - 1]
+        const prevEl = cardRefs.current.get(prevId)
+        if (prevEl) {
+          const prevRect = prevEl.getBoundingClientRect()
+          const prevMidY = prevRect.top + prevRect.height / 2
+          if (draggedCenterY < prevMidY) {
+            const nextOrder = [...currentOrder]
+            nextOrder[currentIndex - 1] = state.platformId
+            nextOrder[currentIndex] = prevId
+            // Shift startY by the untransformed slot distance so the card stays glued under the pointer
+            const draggedLayoutTop = draggedRect.top - offset
+            const slotShift = draggedLayoutTop - prevRect.top
+            state.startY -= slotShift
+            setDragOffsetY(state.currentY - state.startY)
+            commitOrder(nextOrder)
+            return
+          }
+        }
+      }
+
+      // Check swap with next card
+      if (currentIndex < currentOrder.length - 1) {
+        const nextId = currentOrder[currentIndex + 1]
+        const nextEl = cardRefs.current.get(nextId)
+        if (nextEl) {
+          const nextRect = nextEl.getBoundingClientRect()
+          const nextMidY = nextRect.top + nextRect.height / 2
+          if (draggedCenterY > nextMidY) {
+            const nextOrder = [...currentOrder]
+            nextOrder[currentIndex + 1] = state.platformId
+            nextOrder[currentIndex] = nextId
+            const draggedLayoutBottom = draggedRect.bottom - offset
+            const slotShift = nextRect.bottom - draggedLayoutBottom
+            state.startY += slotShift
+            setDragOffsetY(state.currentY - state.startY)
+            commitOrder(nextOrder)
+          }
+        }
+      }
     }
-  }, [endeavors, platforms, selectedPlatformId])
 
-  useEffect(() => {
-    setErrorMsg(null)
-  }, [selectedPlatformId])
-
-  async function formAction(formData: FormData) {
-    setErrorMsg(null)
-    const platform_id = parseInt(formData.get('platform_id') as string)
-    const username = ((formData.get('username') as string) || '').trim()
-
-    if (!username) {
-      setErrorMsg('Please enter a username.')
-      return
+    const handlePointerUp = () => {
+      dragStateRef.current = null
+      setDraggingId(null)
+      setDragOffsetY(0)
     }
 
-    if (!user?.id || Number.isNaN(platform_id) || addedPlatformIds.has(platform_id)) {
-      setErrorMsg('Platform selection and user authentication are required.')
-      return
+    window.addEventListener('pointermove', handlePointerMove, { passive: true })
+    window.addEventListener('pointerup', handlePointerUp)
+    window.addEventListener('pointercancel', handlePointerUp)
+    return () => {
+      window.removeEventListener('pointermove', handlePointerMove)
+      window.removeEventListener('pointerup', handlePointerUp)
+      window.removeEventListener('pointercancel', handlePointerUp)
     }
+  }, [draggingId, commitOrder])
 
-    try {
-      const res = await createEndeavor.mutateAsync({
-        userId: user.id,
-        platformId: platform_id,
-        username: username,
-      })
-      refetch()
-      console.log(res)
-    } catch (error: any) {
-      setErrorMsg(error?.message || 'Failed to connect profile. Please verify your username.')
-      console.error('Failed to create endeavor:', error)
-    }
-  }
+  const handleMoveKeyDown = useCallback(
+    (platformId: number, event: React.KeyboardEvent<HTMLButtonElement>) => {
+      if (event.key !== 'ArrowUp' && event.key !== 'ArrowDown') return
+      event.preventDefault()
+
+      const currentOrder = orderRef.current
+      const index = currentOrder.indexOf(platformId)
+      if (index === -1) return
+
+      const targetIndex = event.key === 'ArrowUp' ? index - 1 : index + 1
+      if (targetIndex < 0 || targetIndex >= currentOrder.length) return
+
+      const nextOrder = [...currentOrder]
+      ;[nextOrder[index], nextOrder[targetIndex]] = [nextOrder[targetIndex], nextOrder[index]]
+      commitOrder(nextOrder)
+    },
+    [commitOrder],
+  )
+
+  const hasNoEndeavors = Array.isArray(endeavors) && endeavors.length === 0
+  const hasEndeavors = orderedEndeavors.length > 0
+  const canReorder = orderedEndeavors.length > 1
 
   return (
-    <div className='grid min-w-0 gap-6 py-6'>
-      <div className='mx-auto w-full max-w-6xl min-w-0'>
-        <form
-          action={formAction}
-          className='flex min-w-0 flex-col gap-2 border border-zinc-200 bg-white p-2 shadow-xs transition-colors md:flex-row md:flex-wrap md:items-center lg:flex-nowrap dark:border-gray-800 dark:bg-gray-950/60 dark:shadow-[0_0_0_1px_rgba(255,255,255,0.02)]'
-        >
-          <input type='hidden' name='platform_id' value={selectedPlatformId ?? ''} />
-
-          <div
-            className='relative flex h-auto w-full min-w-0 gap-1 overflow-hidden rounded-lg border border-zinc-200 bg-zinc-100 p-1 select-none md:h-11 md:flex-[1_1_20rem] dark:border-gray-800 dark:bg-black'
-            aria-label='Platform'
-            role='radiogroup'
-          >
-            {selectedPlatformId !== null && (
-              <div
-                className='absolute top-1 left-1 h-[calc(100%-0.5rem)] rounded-md border border-zinc-300 bg-white shadow-xs transition-[left] duration-300 ease-out dark:border-gray-600 dark:bg-gray-800 dark:shadow-[inset_0_1px_0_rgba(255,255,255,0.08)]'
-                style={{
-                  left: `calc(0.25rem + ${selectedPlatformIndex} * ((100% - 0.5rem) / ${platformCount}))`,
-                  width: `calc((100% - 0.5rem) / ${platformCount})`,
-                }}
-              />
-            )}
-
-            {platforms?.map((p) => {
-              const isSelected = selectedPlatformId === p.id
-              const isAlreadyAdded = addedPlatformIds.has(p.id)
-              const isDisabled = isAlreadyAdded || createEndeavor.isPending
-
-              return (
-                <button
-                  aria-checked={isSelected}
-                  disabled={isDisabled}
-                  className={[
-                    'relative z-10 inline-flex min-h-9 min-w-0 flex-1 items-center justify-center gap-1.5 rounded-md border border-transparent px-2 text-xs font-semibold transition-colors focus:outline-none sm:px-3 sm:text-sm',
-                    isSelected
-                      ? 'text-zinc-950 dark:text-white'
-                      : isDisabled
-                        ? 'cursor-not-allowed text-zinc-400 dark:text-gray-700'
-                        : 'text-zinc-500 hover:text-zinc-900 dark:text-gray-500 dark:hover:text-gray-200',
-                  ].join(' ')}
-                  key={p.id}
-                  onClick={() => setSelectedPlatformId(p.id)}
-                  role='radio'
-                  type='button'
-                >
-                  {isAlreadyAdded && (
-                    <span className='inline-flex h-4 w-4 shrink-0 items-center justify-center rounded-full bg-emerald-500 text-white shadow-[0_0_0_1px_rgba(16,185,129,0.35),0_0_10px_rgba(16,185,129,0.28)] dark:bg-emerald-400 dark:text-black dark:shadow-[0_0_0_1px_rgba(16,185,129,0.45),0_0_12px_rgba(52,211,153,0.4)]'>
-                      <Check aria-hidden='true' className='h-3 w-3 stroke-[4]' />
-                    </span>
-                  )}
-                  <span className='min-w-0 truncate'>{p.title}</span>
-                </button>
-              )
-            })}
-          </div>
-
-          <input
-            name='username'
-            type='text'
-            placeholder='username'
-            disabled={createEndeavor.isPending}
-            className='h-11 w-full min-w-0 border border-zinc-200 bg-white px-3 text-sm text-zinc-950 placeholder-zinc-400 transition-colors focus:border-zinc-400 focus:outline-none disabled:cursor-not-allowed disabled:bg-zinc-100 disabled:text-zinc-400 md:flex-[1_1_14rem] dark:border-gray-800 dark:bg-black dark:text-white dark:placeholder-gray-500 dark:focus:border-gray-500 dark:disabled:bg-gray-950/40 dark:disabled:text-gray-500'
-          />
-
-          <button
-            type='submit'
-            disabled={selectedPlatformId === null || createEndeavor.isPending}
-            className='inline-flex h-11 w-full shrink-0 items-center justify-center gap-2 border border-emerald-600 bg-emerald-600 px-5 text-sm font-semibold text-white transition-colors select-none hover:border-emerald-700 hover:bg-emerald-700 focus:border-emerald-500 focus:outline-none disabled:cursor-not-allowed disabled:border-zinc-200 disabled:bg-zinc-100 disabled:text-zinc-400 md:w-28 dark:border-emerald-800 dark:bg-emerald-950 dark:text-emerald-100 dark:hover:border-emerald-600 dark:hover:bg-emerald-900 dark:disabled:border-gray-800 dark:disabled:bg-gray-950 dark:disabled:text-gray-600'
-          >
-            {createEndeavor.isPending ? (
-              <LoaderCircle aria-hidden='true' className='h-4 w-4 animate-spin' />
-            ) : (
-              <Plus aria-hidden='true' className='h-4 w-4 stroke-[3]' />
-            )}
-            <span>Add</span>
-          </button>
-        </form>
-        {errorMsg && (
-          <div className='animate-fade-in mt-2 text-xs font-semibold text-red-600 select-none dark:text-red-500'>
-            {errorMsg}
-          </div>
-        )}
-      </div>
+    <main className='grid min-w-0 gap-5 py-6 sm:py-8'>
+      {hasEndeavors && (
+        <div className='mx-auto flex w-full max-w-6xl items-center justify-between gap-3'>
+          <span className='text-sm font-medium text-zinc-500 select-none dark:text-zinc-400'>
+            {orderedEndeavors.length} {orderedEndeavors.length === 1 ? 'platform' : 'platforms'}
+          </span>
+          <AddPlatformPopover />
+        </div>
+      )}
 
       {hasNoEndeavors && (
-        <section className='mx-auto flex w-full max-w-6xl flex-col items-center border border-zinc-200 bg-white px-6 py-12 text-center shadow-xs transition-colors select-none sm:px-10 sm:py-16 dark:border-gray-900 dark:bg-gray-950/40 dark:shadow-[0_0_0_1px_rgba(255,255,255,0.02)]'>
-          <div className='mb-5 flex size-16 items-center justify-center border border-emerald-200 bg-emerald-50 text-emerald-600 dark:border-emerald-900/70 dark:bg-black dark:text-emerald-300'>
-            <DotmSquare12 ariaLabel='No connections yet' size={42} dotSize={5} speed={1.1} bloom />
+        <section className='mx-auto flex w-full max-w-lg flex-col items-center rounded-2xl border border-zinc-200/80 bg-white px-6 py-10 text-center transition-colors sm:px-10 sm:py-12 dark:border-white/[0.08] dark:bg-[#111114]'>
+          <div className='mb-5 flex size-14 items-center justify-center rounded-xl border border-emerald-200/80 bg-emerald-50 text-emerald-600 dark:border-emerald-500/20 dark:bg-emerald-500/10 dark:text-emerald-400'>
+            <DotmSquare12 ariaLabel='No connections yet' size={36} dotSize={4} speed={1.1} bloom />
           </div>
 
-          <h1 className='text-xl font-bold text-zinc-950 sm:text-2xl dark:text-white'>
-            Add your first connection
+          <h1 className='text-lg font-semibold tracking-tight text-zinc-950 sm:text-xl dark:text-zinc-50'>
+            Connect your first platform
           </h1>
-          <p className='mt-3 max-w-md text-sm leading-6 text-zinc-500 dark:text-gray-400'>
-            Choose a platform, enter your username, and HeatMap will build your activity view here.
+          <p className='mt-2 max-w-sm text-sm leading-relaxed text-zinc-500 dark:text-zinc-400'>
+            Choose a platform and enter your username to build your activity heatmap.
           </p>
+
+          <div className='mt-6 w-full text-left'>
+            <AddPlatformForm autoFocus />
+          </div>
         </section>
       )}
 
-      {/* {JSON.stringify(endeavors, null, 2)} */}
-      {endeavors?.map((e) => (
-        <div className='min-w-0' key={[e.userId, e.platformTitle].join('-')}>
-          <Activity
-            userId={e.userId ?? ''}
-            username={e.username ?? ''}
-            platform={e.platformTitle ?? ''}
-            platform_id={e.platformId ?? 0}
-            refetch={refetch}
-          />
-        </div>
-      ))}
-    </div>
+      {orderedEndeavors.map((e) => {
+        const isDragging = draggingId === e.platformId
+
+        return (
+          <div
+            key={[e.userId, e.platformTitle].join('-')}
+            ref={(el) => {
+              if (el) {
+                cardRefs.current.set(e.platformId, el)
+              } else {
+                cardRefs.current.delete(e.platformId)
+              }
+            }}
+            className={['min-w-0', isDragging ? 'relative z-20' : 'relative z-0'].join(' ')}
+            style={
+              isDragging
+                ? {
+                    transform: `translate3d(0, ${dragOffsetY}px, 0) scale(1.01)`,
+                  }
+                : undefined
+            }
+          >
+            <Activity
+              userId={e.userId ?? ''}
+              username={e.username ?? ''}
+              platform={e.platformTitle ?? ''}
+              platform_id={e.platformId ?? 0}
+              refetch={refetch}
+              isDragging={isDragging}
+              canReorder={canReorder}
+              onDragStart={(event) => handleDragStart(e.platformId, event)}
+              onMoveKeyDown={(event) => handleMoveKeyDown(e.platformId, event)}
+            />
+          </div>
+        )
+      })}
+    </main>
   )
 }
