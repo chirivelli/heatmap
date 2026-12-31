@@ -15,38 +15,38 @@ export function YearNavigation({
   const canGoForward = selectedYear < maxYear
 
   return (
-    <div className='inline-flex items-center gap-2 rounded-full border border-zinc-200 bg-zinc-100 px-2 py-1 select-none dark:border-gray-700 dark:bg-gray-900'>
+    <div className='inline-flex items-center gap-0.5 select-none'>
       <button
         onClick={() => onYearChange(selectedYear - 1)}
         disabled={!canGoBack}
-        className={`rounded p-1 transition-colors ${
+        className={`inline-flex h-8 w-8 items-center justify-center rounded-lg transition-colors focus:outline-none ${
           canGoBack
-            ? 'cursor-pointer text-zinc-600 hover:bg-zinc-200 hover:text-zinc-950 dark:text-gray-400 dark:hover:bg-gray-800 dark:hover:text-white'
-            : 'cursor-not-allowed text-zinc-300 dark:text-gray-600'
+            ? 'cursor-pointer text-zinc-500 hover:bg-zinc-100 hover:text-zinc-950 dark:text-zinc-300 dark:hover:bg-white/[0.08] dark:hover:text-white'
+            : 'cursor-not-allowed text-zinc-300 dark:text-zinc-600'
         }`}
         aria-label='Previous year'
       >
         <svg className='h-4 w-4' fill='none' stroke='currentColor' viewBox='0 0 24 24'>
-          <path strokeLinecap='round' strokeLinejoin='round' strokeWidth={2} d='M15 19l-7-7 7-7' />
+          <path strokeLinecap='round' strokeLinejoin='round' strokeWidth={1.75} d='M15 19l-7-7 7-7' />
         </svg>
       </button>
 
-      <div className='min-w-max px-2 text-sm font-semibold text-zinc-950 dark:text-white'>
+      <span className='min-w-12 text-center font-mono text-sm font-medium text-zinc-900 tabular-nums dark:text-white'>
         {selectedYear}
-      </div>
+      </span>
 
       <button
         onClick={() => onYearChange(selectedYear + 1)}
         disabled={!canGoForward}
-        className={`rounded p-1 transition-colors ${
+        className={`inline-flex h-8 w-8 items-center justify-center rounded-lg transition-colors focus:outline-none ${
           canGoForward
-            ? 'cursor-pointer text-zinc-600 hover:bg-zinc-200 hover:text-zinc-950 dark:text-gray-400 dark:hover:bg-gray-800 dark:hover:text-white'
-            : 'cursor-not-allowed text-zinc-300 dark:text-gray-600'
+            ? 'cursor-pointer text-zinc-500 hover:bg-zinc-100 hover:text-zinc-950 dark:text-zinc-300 dark:hover:bg-white/[0.08] dark:hover:text-white'
+            : 'cursor-not-allowed text-zinc-300 dark:text-zinc-600'
         }`}
         aria-label='Next year'
       >
         <svg className='h-4 w-4' fill='none' stroke='currentColor' viewBox='0 0 24 24'>
-          <path strokeLinecap='round' strokeLinejoin='round' strokeWidth={2} d='M9 5l7 7-7 7' />
+          <path strokeLinecap='round' strokeLinejoin='round' strokeWidth={1.75} d='M9 5l7 7-7 7' />
         </svg>
       </button>
     </div>
