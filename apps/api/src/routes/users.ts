@@ -73,6 +73,34 @@ users.post('/:id/endeavors', async (c) => {
   }
 })
 
+// Update a user's endeavor username by platformId
+users.patch('/:id/endeavors/:platformId', async (c) => {
+  try {
+    const userId = c.req.param('id')
+    const platformId = parseInt(c.req.param('platformId'))
+    const body = await c.req.json<{ username?: string }>()
+    const username = body.username?.trim()
+
+    if (Number.isNaN(platformId) || !username) {
+      return c.json({ error: 'Valid platformId and username are required' }, 400)
+    }
+
+    const updatedEndeavor = await db
+      .update(schema.endeavors)
+      .set({ username })
+      .where(and(eq(schema.endeavors.userId, userId), eq(schema.endeavors.platformId, platformId)))
+      .returning()
+
+    if (updatedEndeavor.length === 0) {
+      return c.json({ error: 'Endeavor not found' }, 404)
+    }
+
+    return c.json(updatedEndeavor[0], 200)
+  } catch (error) {
+    return c.json({ error: 'Failed to update endeavor' }, 500)
+  }
+})
+
 // Delete a user's endeavor by platformId
 users.delete('/:id/endeavors/:platformId', async (c) => {
   try {
