@@ -6,7 +6,7 @@ import { useCreateEndeavor, useUserEndeavorsWithPlatforms } from '@/api/endeavor
 import { usePlatforms } from '@/api/platforms'
 import { getPlatformMeta } from '@/components/PlatformIcon'
 
-function extractUsername(raw: string): string {
+export function extractUsername(raw: string): string {
   const trimmed = raw.trim().replace(/\/+$/, '')
   if (!trimmed) return ''
   // Gracefully extract handle if user pastes a full profile URL
@@ -120,7 +120,7 @@ export function AddPlatformForm({ onSuccess, autoFocus = false }: AddPlatformFor
                   ? 'border-emerald-500/60 bg-emerald-500/[0.07] text-zinc-950 dark:border-emerald-400/50 dark:bg-emerald-400/[0.08] dark:text-white'
                   : isAlreadyAdded
                     ? 'cursor-default border-transparent bg-zinc-100/70 text-zinc-500 dark:bg-white/[0.03] dark:text-zinc-400'
-                    : 'cursor-pointer border-zinc-200/80 bg-white text-zinc-700 hover:border-zinc-300 hover:bg-zinc-50 hover:text-zinc-950 dark:border-white/[0.1] dark:bg-[#18181e] dark:text-zinc-200 dark:hover:border-white/[0.2] dark:hover:text-white',
+                    : 'cursor-pointer border-zinc-200/80 bg-white text-zinc-700 hover:border-zinc-300 hover:bg-zinc-50 hover:text-zinc-950 dark:border-white/[0.1] dark:bg-[#18181e] dark:text-zinc-200 dark:hover:border-white/[0.2] dark:hover:bg-[#22222a] dark:hover:text-white',
               ].join(' ')}
             >
               <span className='flex min-w-0 items-center gap-2.5'>
