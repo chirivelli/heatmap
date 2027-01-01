@@ -2,10 +2,6 @@
   "name": "heatmap",
   "version": "0.0.0",
   "private": true,
-  "workspaces": [
-    "apps/*",
-    "packages/*"
-  ],
   "scripts": {
     "dev": "turbo run dev",
     "dev:api": "turbo run dev --filter=@heatmap/api",
@@ -23,5 +19,5 @@
     "oxfmt": "^0.47.0",
     "turbo": "^2.9.14"
   },
-  "packageManager": "npm@11.6.2"
+  "packageManager": "pnpm@12.29.0"
 }

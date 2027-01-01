@@ -8,10 +8,11 @@
     "clean": "rm -rf dist"
   },
   "dependencies": {
-    "@heatmap/db": "*",
-    "@heatmap/env": "*",
-    "@heatmap/schema": "*",
+    "@heatmap/db": "workspace:*",
+    "@heatmap/env": "workspace:*",
+    "@heatmap/schema": "workspace:*",
     "@hono/node-server": "^1.19.6",
+    "drizzle-orm": "^0.45.2",
     "hono": "^4.6.14"
   },
   "devDependencies": {

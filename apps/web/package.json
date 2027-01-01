@@ -11,8 +11,8 @@
   },
   "dependencies": {
     "@clerk/clerk-react": "^5.56.0",
-    "@heatmap/env": "*",
-    "@heatmap/schema": "*",
+    "@heatmap/env": "workspace:*",
+    "@heatmap/schema": "workspace:*",
     "@tanstack/react-query": "^5.90.10",
     "@tanstack/react-router": "^1.169.1",
     "lucide-react": "^1.16.0",

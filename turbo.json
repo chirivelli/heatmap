@@ -4,7 +4,12 @@
     "build": {
       "dependsOn": ["^build"],
       "inputs": ["$TURBO_DEFAULT$", ".env*"],
-      "env": ["DATABASE_URL"],
+      "env": [
+        "DATABASE_URL",
+        "VITE_API_URL",
+        "VITE_CLERK_PUBLISHABLE_KEY",
+        "VITE_GITHUB_TOKEN"
+      ],
       "outputs": ["dist/**", ".next/**", "!.next/cache/**"]
     },
     "dev": {

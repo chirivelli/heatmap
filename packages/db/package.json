@@ -18,8 +18,8 @@
     "clean": "rm -rf dist"
   },
   "dependencies": {
-    "@heatmap/env": "*",
-    "@heatmap/schema": "*",
+    "@heatmap/env": "workspace:*",
+    "@heatmap/schema": "workspace:*",
     "@neondatabase/serverless": "^1.0.2",
     "drizzle-orm": "^0.45.2"
   },
