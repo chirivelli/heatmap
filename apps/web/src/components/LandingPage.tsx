@@ -1,13 +1,13 @@
 import { SignInButton } from '@clerk/clerk-react'
 import { ArrowRight } from 'lucide-react'
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 
 import { PlatformIcon } from '@/components/PlatformIcon'
 import { ThemeToggle } from '@/components/ThemeToggle'
+import { getPlatformPalette } from '@/lib/heatmap-colors'
 import { useTheme } from '@/providers/ThemeProvider'
 
-const DARK_COLORS = ['#23232a', '#0e4429', '#006d32', '#26a641', '#39d353']
-const LIGHT_COLORS = ['#ebedf0', '#9be9a8', '#40c463', '#30a14e', '#216e39']
+const AUTO_SWITCH_MS = 4000
 
 type DemoPlatform = {
   id: 'github' | 'leetcode' | 'codeforces'
@@ -80,16 +80,53 @@ function generatePreviewGrid(seed: number): number[][] {
 
 export function LandingPage() {
   const { resolvedTheme } = useTheme()
-  const [activeId, setActiveId] = useState<DemoPlatform['id']>('github')
+  const [activeIndex, setActiveIndex] = useState(0)
+  const [progress, setProgress] = useState(0)
+  const [isPaused, setIsPaused] = useState(false)
+  const elapsedRef = useRef(0)
   const [hoveredLevel, setHoveredLevel] = useState<{ week: number; day: number; level: number } | null>(
     null,
   )
 
-  const activePlatform =
-    DEMO_PLATFORMS.find((platform) => platform.id === activeId) ?? DEMO_PLATFORMS[0]
-  const colors = resolvedTheme === 'dark' ? DARK_COLORS : LIGHT_COLORS
+  const activePlatform = DEMO_PLATFORMS[activeIndex] ?? DEMO_PLATFORMS[0]
+  const activePalette = getPlatformPalette(activePlatform.name, true)
+  const colors = resolvedTheme === 'dark' ? activePalette.dark : activePalette.light
 
   const grid = useMemo(() => generatePreviewGrid(activePlatform.seed), [activePlatform.seed])
+
+  useEffect(() => {
+    if (isPaused) return
+
+    let frameId = 0
+    let lastTime = performance.now()
+
+    const tick = (now: number) => {
+      const delta = now - lastTime
+      lastTime = now
+      elapsedRef.current += delta
+
+      if (elapsedRef.current >= AUTO_SWITCH_MS) {
+        elapsedRef.current = 0
+        setActiveIndex((prev) => (prev + 1) % DEMO_PLATFORMS.length)
+        setHoveredLevel(null)
+        setProgress(0)
+        return
+      }
+
+      setProgress(elapsedRef.current / AUTO_SWITCH_MS)
+      frameId = requestAnimationFrame(tick)
+    }
+
+    frameId = requestAnimationFrame(tick)
+    return () => cancelAnimationFrame(frameId)
+  }, [activeIndex, isPaused])
+
+  const handleSelectPlatform = (index: number) => {
+    elapsedRef.current = 0
+    setActiveIndex(index)
+    setProgress(0)
+    setHoveredLevel(null)
+  }
 
   return (
     <div className='flex min-h-screen min-w-0 flex-col bg-[#f7f7f8] font-sans text-zinc-950 transition-colors dark:bg-[#09090b] dark:text-zinc-50'>
@@ -132,44 +169,29 @@ export function LandingPage() {
                 </button>
               </SignInButton>
             </div>
-
-            <div className='mt-10 border-t border-zinc-200/80 pt-6 dark:border-white/[0.1]'>
-              <p className='text-xs font-medium text-zinc-500 dark:text-zinc-400'>
-                Supported platforms
-              </p>
-              <div className='mt-3 flex flex-wrap items-center gap-4 text-sm font-medium text-zinc-700 dark:text-zinc-200'>
-                {DEMO_PLATFORMS.map((platform) => (
-                  <span key={platform.id} className='inline-flex items-center gap-2'>
-                    <span className='flex h-6 w-6 items-center justify-center rounded-md border border-zinc-200/80 bg-white text-zinc-700 dark:border-white/[0.1] dark:bg-[#121217] dark:text-zinc-200'>
-                      <PlatformIcon platform={platform.name} className='h-3.5 w-3.5' />
-                    </span>
-                    <span>{platform.name}</span>
-                  </span>
-                ))}
-              </div>
-            </div>
           </section>
 
           {/* Right column: Interactive dashboard preview */}
           <section aria-label='Interactive dashboard preview' className='min-w-0'>
-            <div className='overflow-hidden rounded-2xl border border-zinc-200/80 bg-white transition-colors dark:border-white/[0.12] dark:bg-[#121217]'>
+            <div
+              onMouseEnter={() => setIsPaused(true)}
+              onMouseLeave={() => setIsPaused(false)}
+              className='overflow-hidden rounded-2xl border border-zinc-200/80 bg-white transition-colors dark:border-white/[0.12] dark:bg-[#121217]'
+            >
               {/* Platform switcher bar */}
               <div className='flex items-center justify-between gap-2 border-b border-zinc-200/70 px-4 py-3 sm:px-5 dark:border-white/[0.08]'>
                 <div className='flex items-center gap-1' role='tablist' aria-label='Preview platform'>
-                  {DEMO_PLATFORMS.map((platform) => {
-                    const isActive = platform.id === activePlatform.id
+                  {DEMO_PLATFORMS.map((platform, index) => {
+                    const isActive = index === activeIndex
                     return (
                       <button
                         key={platform.id}
                         type='button'
                         role='tab'
                         aria-selected={isActive}
-                        onClick={() => {
-                          setActiveId(platform.id)
-                          setHoveredLevel(null)
-                        }}
+                        onClick={() => handleSelectPlatform(index)}
                         className={[
-                          'inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-lg px-2.5 text-xs font-medium transition-colors focus:outline-none',
+                          'relative inline-flex h-8 cursor-pointer items-center gap-1.5 overflow-hidden rounded-lg px-2.5 text-xs font-medium transition-colors focus:outline-none',
                           isActive
                             ? 'bg-zinc-100 text-zinc-950 dark:bg-white/[0.1] dark:text-white'
                             : 'text-zinc-500 hover:bg-zinc-100/70 hover:text-zinc-900 dark:text-zinc-400 dark:hover:bg-white/[0.05] dark:hover:text-zinc-200',
@@ -177,6 +199,16 @@ export function LandingPage() {
                       >
                         <PlatformIcon platform={platform.name} className='h-3.5 w-3.5' />
                         <span>{platform.name}</span>
+                        {isActive && (
+                          <span
+                            aria-hidden='true'
+                            className='pointer-events-none absolute right-0 bottom-0 left-0 h-[2px] origin-left'
+                            style={{
+                              backgroundColor: activePalette.swatch,
+                              transform: `scaleX(${progress})`,
+                            }}
+                          />
+                        )}
                       </button>
                     )
                   })}
@@ -216,7 +248,7 @@ export function LandingPage() {
                     <dt className='text-xs font-medium text-zinc-500 dark:text-zinc-300'>
                       Current streak
                     </dt>
-                    <dd className='mt-1 font-mono text-lg font-semibold tracking-tight text-emerald-600 tabular-nums sm:text-xl dark:text-emerald-400'>
+                    <dd className='mt-1 font-mono text-lg font-semibold tracking-tight text-zinc-950 tabular-nums sm:text-xl dark:text-white'>
                       {activePlatform.currentStreak}{' '}
                       <span className='text-xs font-normal text-zinc-500 dark:text-zinc-300'>
                         days
